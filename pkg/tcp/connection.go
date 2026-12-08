@@ -209,7 +209,7 @@ func (c *Connection) readLoop() {
 
 			// 检查缓冲区大小，如果过大，说明可能有大量无效数据，直接清空
 			if uint32(len(msgBuf)) > c.maxMessageSize {
-				log.Printf("1. server connection %d buffer overflow, buffer size: %d, max message size: %d", c.id, len(msgBuf), c.maxMessageSize)
+				log.Printf("server connection %d buffer overflow, buffer size: %d, max message size: %d", c.id, len(msgBuf), c.maxMessageSize)
 				// 缓冲区过大，说明可能有大量无效数据，直接清空
 				msgBuf = msgBuf[:0]
 				c.metrics.AddError()
@@ -299,7 +299,6 @@ func (c *Connection) unpackAll(msgBuf []byte) []byte {
 				return msgBuf
 			}
 			messages++
-			log.Printf("2. server connection %d unpack message success, message: %+v", c.id, message)
 			// 成功解析一个完整的消息
 			// 更新接收的消息数量
 			c.metrics.AddMessageReceived(int64(consumed))
@@ -315,32 +314,31 @@ func (c *Connection) unpackAll(msgBuf []byte) []byte {
 			// 数据不足，保留所有数据等待更多数据。
 			// 与只解析一帧时一样，只有本次 Read 后第一次解析就不足一帧才上报
 			if attempt == 0 {
-				log.Printf("3. server connection %d unpack message short read, message: %+v", c.id, message)
 				c.metrics.AddError()
 				c.handler.OnError(c, err)
 			}
 			return msgBuf
 
 		case errors.ErrMessageTooLarge:
-			log.Printf("4. server connection %d unpack message too large, message: %+v", c.id, message)
+			log.Printf("server connection %d unpack message too large, dropping %d bytes: %v", c.id, consumed, err)
 			// 消息过大，丢弃指定长度（consumed 大于当前数据时丢弃所有数据）
 			c.metrics.AddError()
 			c.handler.OnError(c, err)
 
 		case errors.ErrInvalidFormat:
-			log.Printf("5. server connection %d unpack message invalid format, message: %+v", c.id, message)
+			log.Printf("server connection %d unpack message invalid format, dropping %d bytes: %v", c.id, consumed, err)
 			// 格式错误（比如魔数不在开头），丢弃指定长度的数据
 			c.metrics.AddError()
 			c.handler.OnError(c, err)
 
 		case errors.ErrChecksum:
-			log.Printf("6. server connection %d unpack message checksum error, message: %+v", c.id, message)
+			log.Printf("server connection %d unpack message checksum error, dropping %d bytes: %v", c.id, consumed, err)
 			// 校验错误，丢弃整个包
 			c.metrics.AddError()
 			c.handler.OnError(c, err)
 
 		default:
-			log.Printf("7. server connection %d unpack message other error, message: %+v", c.id, message)
+			log.Printf("server connection %d unpack message other error, dropping %d bytes: %v", c.id, consumed, err)
 			// 其他错误（比如JSON解析错误），丢弃整个包
 			c.metrics.AddError()
 			c.handler.OnError(c, err)

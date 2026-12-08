@@ -60,7 +60,8 @@ func (h *DefaultHandler) OnConnect(ctx context.Context, conn net.Conn) {
 	log.Printf("连接建立: %s", conn.RemoteAddr())
 }
 func (h *DefaultHandler) OnMessage(ctx context.Context, conn net.Conn, msg interface{}) {
-	log.Printf("收到消息: %v", msg)
+	// 只记录类型，不记录内容：消息体可能带密码、令牌等敏感数据，也可能很大
+	log.Printf("收到消息: 类型 %T", msg)
 }
 func (h *DefaultHandler) OnClose(ctx context.Context, conn net.Conn) {
 	if conn == nil {

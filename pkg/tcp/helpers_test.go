@@ -20,7 +20,7 @@ import (
 const testTimeout = 5 * time.Second
 
 func TestMain(m *testing.M) {
-	// 库在每条消息上都打日志，测试时丢弃，设置 TCP_TEST_LOG=1 可以打开
+	// 库在连接建立 / 关闭 / 出错时打日志，测试时丢弃，设置 TCP_TEST_LOG=1 可以打开
 	if os.Getenv("TCP_TEST_LOG") == "" {
 		log.SetOutput(io.Discard)
 	}
